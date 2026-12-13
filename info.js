@@ -76,6 +76,39 @@
           </div>
         </div>
       </div>
+    </div></section>
+
+    <section class="row"><div class="cols">
+      <h2>${T('rain.share.h2')}</h2>
+      <div class="body">
+        <p>${T('rain.share.p')}</p>
+        <p class="actions">
+          <button class="btn" data-w="share-open" aria-expanded="false" aria-controls="shareForm">${T('share.photo')}</button>
+          <button class="btn ghost" data-w="contact-open" aria-expanded="false" aria-controls="contactForm">${T('share.contact')}</button>
+        </p>
+        <form class="form" id="shareForm" data-w="share" hidden>
+          <label>${T('form.name')}<input name="name" autocomplete="name" required></label>
+          <label>${T('form.email')}<input name="email" type="email" autocomplete="email" required></label>
+          <label>${T('form.whereTaken')}<input name="place"></label>
+          <label>${T('form.photoLink')}<input name="link" type="url" placeholder="https://"></label>
+          <label>${T('form.message')}<textarea name="message" maxlength="5000"></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p><button class="btn" type="submit">${T('form.send')}</button></p>
+          <p class="note" data-status aria-live="polite"></p>
+        </form>
+        <form class="form" id="contactForm" data-w="contact" hidden>
+          <div class="form-two">
+            <label>${T('form.first')}<input name="first_name" autocomplete="given-name" required></label>
+            <label>${T('form.last')}<input name="last_name" autocomplete="family-name"></label>
+          </div>
+          <label>${T('form.email')}<input name="email" type="email" autocomplete="email" required></label>
+          <label>${T('form.write')}<textarea name="message" maxlength="5000" required></textarea></label>
+          <label class="check"><input type="checkbox" name="optin" value="1"> ${T('form.optin')}</label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p><button class="btn" type="submit">${T('form.sendMessage')}</button></p>
+          <p class="note" data-status aria-live="polite"></p>
+        </form>
+      </div>
     </div></section>`;
 
   // ── Rain Radio ──────────────────────────────────────────────
@@ -85,6 +118,7 @@
       <h2>${T('rain.sky.h2')}</h2>
       <div class="body">
         <p>${T('rain.sky.p')}</p>
+        <p class="weather" data-w="weather"></p>
         <div class="skies" data-w="skies" role="group" aria-label="${T('ctl.skyOverMV')}" hidden></div>
       </div>
     </div></section>
@@ -163,42 +197,8 @@
       <figure class="strip-r"><img src="media/garden-2.webp" alt="" loading="lazy" decoding="async"><figcaption class="strip-credit">${T('img.nosara')}</figcaption></figure>
     </div></section>`;
 
-  // ── On both stations: what a listener can do (concerts, share a photo, write, subscribe, give) ──
+  // ── On both stations: what a listener can do (subscribe, give). Share Your Sky is on Peace Radio only (owner, list v1 row 10) ──
   const COMMON = `
-    <section class="row"><div class="cols">
-      <h2>${T('rain.share.h2')}</h2>
-      <div class="body">
-        <p>${T('rain.share.p')}</p>
-        <p class="weather" data-w="weather"></p>
-        <p class="actions">
-          <button class="btn" data-w="share-open" aria-expanded="false" aria-controls="shareForm">${T('share.photo')}</button>
-          <button class="btn ghost" data-w="contact-open" aria-expanded="false" aria-controls="contactForm">${T('share.contact')}</button>
-        </p>
-        <form class="form" id="shareForm" data-w="share" hidden>
-          <label>${T('form.name')}<input name="name" autocomplete="name" required></label>
-          <label>${T('form.email')}<input name="email" type="email" autocomplete="email" required></label>
-          <label>${T('form.whereTaken')}<input name="place"></label>
-          <label>${T('form.photoLink')}<input name="link" type="url" placeholder="https://"></label>
-          <label>${T('form.message')}<textarea name="message" maxlength="5000"></textarea></label>
-          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <p><button class="btn" type="submit">${T('form.send')}</button></p>
-          <p class="note" data-status aria-live="polite"></p>
-        </form>
-        <form class="form" id="contactForm" data-w="contact" hidden>
-          <div class="form-two">
-            <label>${T('form.first')}<input name="first_name" autocomplete="given-name" required></label>
-            <label>${T('form.last')}<input name="last_name" autocomplete="family-name"></label>
-          </div>
-          <label>${T('form.email')}<input name="email" type="email" autocomplete="email" required></label>
-          <label>${T('form.write')}<textarea name="message" maxlength="5000" required></textarea></label>
-          <label class="check"><input type="checkbox" name="optin" value="1"> ${T('form.optin')}</label>
-          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <p><button class="btn" type="submit">${T('form.sendMessage')}</button></p>
-          <p class="note" data-status aria-live="polite"></p>
-        </form>
-      </div>
-    </div></section>
-
     <section class="row"><div class="cols">
       <h2>${T('rain.tune.h2')}</h2>
       <div class="body">
@@ -278,7 +278,6 @@
 
   function showSet(id) {
     document.querySelectorAll('.info-set').forEach(el => el.classList.toggle('on', el.dataset.set === id));
-    w('weather').hidden = id !== 'rain';   // today's weather at Monte Verde belongs with Rain Radio
   }
   showSet(RH.radio.station);
   // The heart over the picture leads down to Donate (the station stays in the address)
@@ -319,12 +318,13 @@
   function showWatch(i) {
     const x = R.PERIODS[i];
     cells.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
-    // "Now playing, …" on every watch, not only the current one (owner, 19 Oct)
-    const html = T('band.cap', { now: T('band.now'), watch: T(`watch.${i}.name`), watchInline: T(`watch.${i}.inline`), from: `${R.pad(x.start)}:00`, to: `${R.pad((x.start + 3) % 24)}:00`, character: T(`watch.${i}.character`) });
-    const linked = html.replace('*', `<a class="star" href="#praharas" title="${T('prahara.title').replace('*', '')}">*</a>`);
+    // "Now playing, …" only on the watch that is playing now (owner, list v1 row 18)
+    const html = T('band.cap', { now: i === R.period().index ? T('band.now') : '', watch: T(`watch.${i}.name`), watchInline: T(`watch.${i}.inline`), from: `${R.pad(x.start)}:00`, to: `${R.pad((x.start + 3) % 24)}:00`, character: T(`watch.${i}.character`) });
+    // [prahara] in the text is the word that opens About Praharas in the footer (it took the place of an asterisk)
+    const linked = html.replace(/\[([^\]]+)\]/, (m, word) => `<a class="star" href="#praharas" title="${T('prahara.title')}">${word}</a>`);
     if (cap.dataset.html !== linked) { cap.dataset.html = linked; cap.innerHTML = linked; }   // only when it changes: the line is read aloud each time it is written
   }
-  // The asterisk opens the praharas table in the footer before the page goes there
+  // The word prahara opens the praharas table in the footer before the page goes there
   document.addEventListener('click', e => { if (e.target.closest('a[href="#praharas"]')) { const d = document.getElementById('praharas'); if (d) d.open = true; } });
   cells.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { picked = +b.dataset.i === R.period().index ? null : +b.dataset.i; showWatch(+b.dataset.i); }));
   function paintHours() {
@@ -416,7 +416,7 @@
     moonTo(b.dataset.m === 'full' ? .5 : moonNow.phase);
   }));
 
-  // ── Today in Monte Verde, from Open-Meteo ──
+  // ── Today in Monteverde, from Open-Meteo ──
   (async function weather() {
     const el = w('weather');
     const WORDS = { 0: 'clear', 1: 'mostlyClear', 2: 'partly', 3: 'overcast', 45: 'fog', 48: 'fog', 51: 'lightDrizzle', 53: 'drizzle', 55: 'heavyDrizzle',

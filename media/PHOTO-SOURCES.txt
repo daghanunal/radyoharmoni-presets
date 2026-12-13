@@ -25,7 +25,7 @@ rose-garden.jpg  (Blooming gardens)
 
 speaker-monteverde.jpg  (How it is played)
   Picture:  made by the Radyo Harmoni team with an image generator (October 2026): a small speaker in the grass
-            on a hilltop, with Monte Verde's hills and clouds behind it (as in Rain Radio's picture).
+            on a hilltop, with Monteverde's hills and clouds behind it (as in Rain Radio's picture).
   Changes:  resized to 640 px for the page (the circle is at most 320 px wide).
 
 From the owner's Canva design "Background Editing Request" (revision list v3, 2026-10-19). The owner composed these

@@ -1,6 +1,6 @@
 /*
  * Ayvalık Light, revision v2: the player section.
- * Peace Radio over the Ayvalık video, Rain Radio over the Monte Verde photo, one WebGL picture that
+ * Peace Radio over the Ayvalık video, Rain Radio over the Monteverde photo, one WebGL picture that
  * dissolves between them. Exposes window.RH for info.js (the section below changes with the station).
  */
 (function () {
@@ -23,6 +23,9 @@
     artwork: [192, 512].map(n => ({ src: new URL(`icons/icon-${n}.png`, document.baseURI).href, sizes: `${n}x${n}`, type: 'image/png' }))
   });
   const light = new L();
+  // The page opens in the light of the listener's hour (owner, list v1 row 2): a light chosen on an earlier visit is
+  // not brought back (?mood= still pins one)
+  if (!qs.get('mood') && light.choice !== 'auto') { light.choice = 'auto'; try { localStorage.removeItem('rh-light'); } catch (e) {} }
   const moonNow = R.moon();
 
   // ── The moon: the full moon of the owner's Canva design, lit for a phase (0 new, .5 full) on the side the sun
@@ -83,14 +86,16 @@
     ['rainbow', T('sky.rainbow'), 'conic-gradient(#f2a0a0,#f6d28a,#a8d8a0,#8fb9e8,#c3a2e8,#f2a0a0)', '#574f78'],
     ['night', T('sky.night'), 'linear-gradient(180deg,#141c6e,#0b135b)', '#0b135b']
   ];
-  let sky = 'day';
-  try { sky = localStorage.getItem('rh-sky') || 'day'; } catch (e) {}
+  // Rain Radio opens under the sky of the listener's hour too: night after dark, day otherwise (owner, list v1 row 2).
+  // A sky chosen in the menu holds for the visit; ?sky= pins one.
+  let sky = light.target().dark > .5 ? 'night' : 'day';
+  try { localStorage.removeItem('rh-sky'); } catch (e) {}
   if (qs.get('sky')) sky = qs.get('sky');
   if (sky === 'clouds') sky = 'sun';   // the sky that was called Clouds
   if (!SKIES.some(s => s[0] === sky)) sky = 'day';
   const fx = { clouds: 0, rain: 0, bow: 0, sun: 0, sunC: 0 };
 
-  // The light to show: the hour's light on the sea; the chosen sky over Monte Verde.
+  // The light to show: the hour's light on the sea; the chosen sky over Monteverde.
   const currentTarget = () => radio.station === 'rain'
     ? light.blend(sky === 'night' ? 'night' : 'day', sky === 'night' ? 'night' : 'day', 0)
     : light.target();
@@ -272,8 +277,9 @@
     const rain = radio.station === 'rain';
     const panel = rain ? SKIES.find(s => s[0] === sky)[3]
       : L.css(grade.top.map((v, i) => (v * (1 - grade.dark) + grade.bot[i] * grade.dark) * (.5 + .22 * grade.dark)));
-    // Language and Donate keep Peace Radio's colour for the hour on both stations (the owner's note)
-    const corner = rain ? light.target().mgv : grade.mgv;
+    // Language and Donate: Peace Radio's colour for the hour; white over Monteverde, where the beige did not read
+    // (owner, list v1 row 6)
+    const corner = rain ? '#fffdf8' : grade.mgv;
     const key = grade.mgv + L.css(grade.top) + panel + rain + sky + corner;
     if (key === lastChrome) return;
     lastChrome = key;
@@ -281,7 +287,8 @@
     root.setProperty('--mgv', rain ? '#fffdf8' : grade.mgv);
     // No shadow behind the name (the owner's note: it showed as a dark shade while the stations changed)
     root.setProperty('--corner', corner);
-    // Over Monte Verde the cream name needs a shadow to read: a deep sky blue, never black
+    root.setProperty('--corner-shadow', rain ? '0 1px 8px rgba(30,50,70,.45)' : 'none');   // the white words over the bright sky
+    // Over Monteverde the cream name needs a shadow to read: a deep sky blue, never black
     root.setProperty('--mgv-shadow', 'none');
     // White words on a pale sky (golden, rose, day) get a soft shadow behind them so they stay readable.
     const pale = rain ? (sky === 'day' || sky === 'sun' || sky === 'rainbow') : (grade.top[0] * .299 + grade.top[1] * .587 + grade.top[2] * .114) > .62;
@@ -302,7 +309,8 @@
   function setWords(id, delay = 250) {
     letters($('#title'), S[id].name, delay, 70);
     $('#stno').textContent = T(id === 'peace' ? 'station.no1' : 'station.no2');
-    $('#cap').innerHTML = T(id === 'peace' ? 'hero.capPeace' : 'hero.capRain');
+    const capOf = st => T(st === 'peace' ? 'hero.capPeace' : 'hero.capRain');
+    $('#cap').innerHTML = `<span>${capOf(id)}</span><span class="cap-other" aria-hidden="true">${capOf(id === 'peace' ? 'rain' : 'peace')}</span>`;
     $('#credit').textContent = T(id === 'peace' ? 'hero.creditPeace' : 'hero.creditRain');
   }
   letters($('#always'), T('hero.always'), reduce ? 0 : 1500, 160);
@@ -329,7 +337,8 @@
     const first = radio.station === 'peace';
     at(250, () => scene.classList.add('i-mgv'));
     if (first) {
-      letters($('#title'), T('intro.title'), 700, 70);
+      // Music For Peace is there from the start, without the letters rising in (owner, list v1 row 1)
+      $('#title').textContent = T('intro.title'); $('#title').removeAttribute('aria-label'); $('#title').classList.add('ready');
       at(3900, () => $('#titleBox').classList.add('out'));
       at(4800, () => { setWords('peace', 0); $('#titleBox').classList.remove('out'); });
       at(5900, () => scene.classList.add('i-st'));
@@ -378,7 +387,6 @@
   }
   function setSky(m) {
     sky = m;
-    try { localStorage.setItem('rh-sky', m); } catch (e) {}
     document.querySelectorAll('[data-sky]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sky === m));
     lastChrome = '';
     rainSound.update();
