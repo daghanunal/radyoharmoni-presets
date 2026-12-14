@@ -32,8 +32,10 @@ From the owner's Canva design "Background Editing Request" (revision list v3, 20
 pages in Canva from their own pictures and Canva's library; they were taken from the shared design with the text
 hidden, at twice the screen size, and cropped. Canva library elements are used under Canva's content licence through
 the owner's design. Keep the design link with the site: https://canva.link/xa25oxe8d8i9ctm
-moon.png  (the moon in the picture at night and in Full moon concerts; page 1)
-  The full moon element of the design (200 px, transparent), drawn by the page in the night's phase.
+moon-canva.webp  (the moon in the picture at night and in Full moon concerts; page 1)
+  The full moon element of the design (400 px from its 800 px original, transparent), drawn by the page in the
+  night's phase at 56 % over a pastel disk drawn by the page in the colours of the design's light ball (list v1, row 12).
+  It replaces moon.png (200 px), kept in site/media but no longer used.
 concert-isles.webp  (Full moon concerts, the islands under the night sky; page 1)
   The lower band of page 1: the Ayvalık islands under the night blue. The sky above is drawn by the page (CSS),
   in the colours sampled from page 1.

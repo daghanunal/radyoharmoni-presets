@@ -76,7 +76,7 @@
           </div>
         </div>
       </div>
-    </div></section>
+    </div><canvas class="moon-glade" aria-hidden="true"></canvas></section>
 
     <section class="row"><div class="cols">
       <h2>${T('rain.share.h2')}</h2>
@@ -415,6 +415,57 @@
     document.querySelectorAll('.moonsel button').forEach(x => x.setAttribute('aria-pressed', x === b));
     moonTo(b.dataset.m === 'full' ? .5 : moonNow.phase);
   }));
+
+  // The moon's path on the water (owner, list v1 row 13): from the islands' feet down under the moon, short glints
+  // that widen and thin out toward the viewer and fade with the water into the page. As bright as the moon shown.
+  (function glade() {
+    const sec = moonBox.closest('.moonband'), cv = sec.querySelector('.moon-glade'), cx = cv.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let box = null, timer = 0, seen = false;
+    const place = () => {
+      const s = sec.getBoundingClientRect(), m = moonBox.getBoundingClientRect();
+      const F = Math.min(340, Math.max(220, innerWidth * .24));   // --fade in the page's CSS
+      const isle = s.width * 168 / 2400;                    // the islands picture, its whole width, sits on the fade
+      const top = s.height - F - isle * .62;                  // the water line at the islands' feet
+      const w = Math.max(80, m.width * 1.5), h = isle * .62 + F * .7;
+      box = { w, h };
+      Object.assign(cv.style, { left: (m.left - s.left + m.width / 2 - w / 2) + 'px', top: top + 'px', width: w + 'px', height: h + 'px' });
+      const d = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(w * d); cv.height = Math.round(h * d); cx.setTransform(d, 0, 0, d, 0, 0);
+      draw();
+    };
+    const draw = () => {
+      if (!box) return;
+      const { w, h } = box, lit = parseFloat(moonBox.style.getPropertyValue('--glow')) || 0;
+      cx.clearRect(0, 0, w, h);
+      cv.style.opacity = lit > .05 ? Math.min(1, lit * 1.1).toFixed(2) : '0';
+      // a soft sheen under the glints, blurred so it has no edge
+      cx.save(); cx.filter = `blur(${(w * .08).toFixed(1)}px)`;
+      const sheen = cx.createLinearGradient(0, 0, 0, h);
+      sheen.addColorStop(0, 'rgba(232,236,250,.2)'); sheen.addColorStop(.5, 'rgba(232,236,250,.07)'); sheen.addColorStop(1, 'rgba(232,236,250,0)');
+      cx.fillStyle = sheen;
+      cx.beginPath(); cx.moveTo(w * .44, 0); cx.lineTo(w * .56, 0); cx.lineTo(w * .78, h * .9); cx.lineTo(w * .22, h * .9); cx.fill();
+      cx.restore();
+      // glints: many short ones near the middle, fewer and fainter toward the sides, closer together near the islands
+      const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+      for (let y = 1; y < h; y += 1.2 + 4 * (y / h) ** 1.3 + Math.random() * 1.5) {
+        const k = y / h, half = w * (.08 + .36 * k), a = .7 * (1 - k) ** 1.5;
+        for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) {
+          const dx = gauss() * half, edge = Math.exp(-2.2 * (dx / half) ** 2);
+          const len = (2 + Math.random() * (5 + 12 * k)) * (.5 + edge * .5);
+          cx.fillStyle = `rgba(255,246,230,${(a * edge * (.35 + Math.random() * .65)).toFixed(3)})`;
+          cx.fillRect(w / 2 + dx - len / 2, y, len, .8 + k * 1.2);
+        }
+      }
+    };
+    const run = () => { clearTimeout(timer); if (seen && !still) timer = setTimeout(() => { draw(); run(); }, 160); };
+    new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(sec);
+    addEventListener('resize', place);
+    new ResizeObserver(place).observe(sec);
+    // follows the moon as it grows to full, or wanes to tonight's
+    new MutationObserver(draw).observe(moonBox, { attributes: true, attributeFilter: ['style'] });
+    place();
+  })();
 
   // ── Today in Monteverde, from Open-Meteo ──
   (async function weather() {

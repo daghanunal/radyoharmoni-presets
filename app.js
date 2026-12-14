@@ -30,6 +30,8 @@
 
   // ── The moon: the full moon of the owner's Canva design, lit for a phase (0 new, .5 full) on the side the sun
   //    lights, the rest in earthshine. set(p) shows a phase at once; to(p) moves there over five seconds. ──
+  const PASTEL = [[0, '#fffefc'], [.12, '#fffaf5'], [.24, '#fff5ec'], [.36, '#ffecdf'], [.5, '#ffe7db'], [.58, '#fae4de'],
+    [.64, '#f5e2e2'], [.74, '#e7ddef'], [.84, '#e1dbf5'], [1, '#dadafc']];   // sampled from the Canva disk, top to bottom
   function photoMoon(cv, { dur = 5200 } = {}) {
     const img = new Image(), ctx = cv.getContext('2d');
     const mask = document.createElement('canvas'), mx = mask.getContext('2d');
@@ -43,7 +45,13 @@
       cv.parentElement.style.setProperty('--glow', ((1 - c) / 2).toFixed(3));
       if (!img.naturalWidth) return;
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(img, 0, 0, W, W);
+      // as in the owner's Canva (list v1 row 12): a pastel disk, white above, salmon, pink and lavender below,
+      // and the moon's face over it at 56 %, a little to the right, so the colours show through and at the left edge
+      const g = ctx.createLinearGradient(0, 0, 0, W);
+      PASTEL.forEach(([o, col]) => g.addColorStop(o, col));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(R, R, R, 0, 2 * Math.PI); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.globalAlpha = .56; ctx.drawImage(img, W * .035, 0, W, W); ctx.restore();
       // the lit part: the limb on the sunward side, closed by the terminator, an ellipse |cos| of the phase wide
       mx.clearRect(0, 0, W, W);
       mx.filter = `blur(${(W * .014).toFixed(1)}px)`;
@@ -66,7 +74,7 @@
       phase = from + (target - from) * (k * k * (3 - 2 * k)); draw();
       raf = k < 1 ? requestAnimationFrame(step) : 0;
     };
-    img.onload = draw; img.src = 'media/moon.png';
+    img.onload = draw; img.src = 'media/moon-canva.webp';
     addEventListener('resize', draw);
     return {
       set(p) { cancelAnimationFrame(raf); raf = 0; phase = target = p; draw(); },
@@ -279,7 +287,7 @@
       : L.css(grade.top.map((v, i) => (v * (1 - grade.dark) + grade.bot[i] * grade.dark) * (.5 + .22 * grade.dark)));
     // Language and Donate: Peace Radio's colour for the hour; white over Monteverde, where the beige did not read
     // (owner, list v1 row 6)
-    const corner = rain ? '#fffdf8' : grade.mgv;
+    const corner = rain ? '#ffffff' : grade.mgv;   // pure white on Rain Radio, and fully opaque (owner, list v1 row 6)
     const key = grade.mgv + L.css(grade.top) + panel + rain + sky + corner;
     if (key === lastChrome) return;
     lastChrome = key;
@@ -287,6 +295,7 @@
     root.setProperty('--mgv', rain ? '#fffdf8' : grade.mgv);
     // No shadow behind the name (the owner's note: it showed as a dark shade while the stations changed)
     root.setProperty('--corner', corner);
+    root.setProperty('--corner-op', rain ? '1' : '.82');
     root.setProperty('--corner-shadow', rain ? '0 1px 8px rgba(30,50,70,.45)' : 'none');   // the white words over the bright sky
     // Over Monteverde the cream name needs a shadow to read: a deep sky blue, never black
     root.setProperty('--mgv-shadow', 'none');
@@ -331,8 +340,8 @@
     wake();
   }
   function runIntro() {
-    if (reduce || qs.has('nointro') || qs.has('clean')) { setWords(radio.station, 0); introDone = true; setTimeout(announceReady, 0); return; }
-    scene.classList.add('intro');
+    if (reduce || qs.has('nointro') || qs.has('clean')) { scene.classList.remove('intro'); setWords(radio.station, 0); introDone = true; setTimeout(announceReady, 0); return; }
+    scene.classList.add('intro');   // already in the page's markup, so the player is not seen before the scripts arrive (list v1 row 1)
     const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
     const first = radio.station === 'peace';
     at(250, () => scene.classList.add('i-mgv'));
